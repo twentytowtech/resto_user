@@ -185,6 +185,8 @@ export const placeOrder = (cartItems, paymentMethod) => {
       const ordersByMerchant = {};
 
    cartItems.forEach((item) => {
+  if (item.inStock === false) return;
+
   const merchantId = item.merchantId;
   if (!merchantId) return;
 

@@ -54,8 +54,10 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
   };
 
   const finalPrice = Number(food.price || 0) + calculateExtraTotal();
+  const isOutOfStock = food.inStock === false;
 
   const handleAddToCart = () => {
+    if (isOutOfStock) return;
     const cartItem = {
       ...food,
       note: note.trim(),
@@ -224,8 +226,13 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
           </div>
 
           <div className="button-container">
-            <button type="button" className="add-btn" onClick={handleAddToCart}>
-              Add to Cart
+            <button
+              type="button"
+              className="add-btn"
+              onClick={handleAddToCart}
+              disabled={isOutOfStock}
+            >
+              {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
             </button>
             <button type="button" className="close-action-btn" onClick={onClose}>
               Close

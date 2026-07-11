@@ -222,6 +222,11 @@
   font-weight: 600;
 }
 
+
+.food-row:last-child {
+  margin-bottom: 80px; /* adjust to match your footer's height */
+}
+
 @media (max-width: 768px) {
   .food-wrapper {
     padding: 14px 14px 24px;

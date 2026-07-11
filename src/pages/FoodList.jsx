@@ -91,7 +91,20 @@ const FoodList = ({ addToCart }) => {
     });
   }, [foods, selectedCategory, searchTerm]);
 
+  const isFoodOrderable = (food) => {
+    const isScheduled =
+      food.schedulingEnabled &&
+      food.schedule?.length > 0 &&
+      isCurrentDuration(food.schedule[0].startTime, food.schedule[0].endTime);
+
+    const showAsAvailable =
+      !food.schedulingEnabled || food.schedule?.length === 0 || isScheduled;
+
+    return showAsAvailable && food.inStock;
+  };
+
   const handleViewClick = (food) => {
+    if (!isFoodOrderable(food)) return;
     setSelectedFood({ ...food, merchantId: food.merchantId });
   };
 
