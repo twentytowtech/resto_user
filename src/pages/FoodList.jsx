@@ -2,11 +2,10 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { connect } from 'react-redux';
 import { Container } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import { addToCart } from '../actions/actions';
 import FoodDetails from './FoodDetails';
 import './foodlist.scss';
 
-const FoodList = ({ addToCart }) => {
+const FoodList = ({ cartItems = [] }) => {
   const [foods, setFoods] = useState([]);
   const [selectedFood, setSelectedFood] = useState(null);
   const [searchTerm, setSearchTerm] = useState(
@@ -90,6 +89,17 @@ const FoodList = ({ addToCart }) => {
       return matchCategory && matchSearch;
     });
   }, [foods, selectedCategory, searchTerm]);
+  const cartQuantityByFoodId = useMemo(() => {
+    return cartItems.reduce((quantityMap, item) => {
+      const foodId = item._id || item.foodId;
+      if (!foodId) return quantityMap;
+
+      quantityMap[foodId] =
+        (quantityMap[foodId] || 0) + Math.max(1, Number(item.quantity || 1));
+
+      return quantityMap;
+    }, {});
+  }, [cartItems]);
 
   const isFoodOrderable = (food) => {
     const isScheduled =
@@ -166,12 +176,19 @@ const FoodList = ({ addToCart }) => {
               isScheduled;
 
             const isDisabled = !showAsAvailable || !food.inStock;
+            const cartQuantity = cartQuantityByFoodId[food._id] || 0;
 
             return (
               <div
                 key={food._id}
                 className={`food-row ${isDisabled ? 'disabled' : ''}`}
               >
+                {cartQuantity > 0 && (
+                  <div className="food-cart-badge" aria-label={`${cartQuantity} in cart`}>
+                    {cartQuantity}
+                  </div>
+                )}
+
                 <div
                   className="food-thumb-wrap"
                   onClick={() => handleViewClick(food)}
@@ -233,4 +250,8 @@ const FoodList = ({ addToCart }) => {
   );
 };
 
-export default connect(null, { addToCart })(FoodList);
+const mapStateToProps = (state) => ({
+  cartItems: state.cart || [],
+});
+
+export default connect(mapStateToProps)(FoodList);

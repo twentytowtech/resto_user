@@ -1,5 +1,5 @@
 // Footer.jsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FaHome, FaInfo, FaComment, FaShoppingCart } from 'react-icons/fa';
 import './footer.scss';
 import { useDispatch, useSelector } from 'react-redux';
@@ -10,6 +10,14 @@ const Footer = () => {
   const cartCount = useSelector((state) => state.cart.length);
 
   const [isCartOpen, setIsCartOpen] = useState(false);
+
+  useEffect(() => {
+    document.body.classList.toggle('cart-details-open', isCartOpen);
+
+    return () => {
+      document.body.classList.remove('cart-details-open');
+    };
+  }, [isCartOpen]);
 
   const handleCartClick = () => {
     setIsCartOpen(!isCartOpen);

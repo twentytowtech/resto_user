@@ -3,18 +3,57 @@ import { connect } from 'react-redux';
 import { addToCart } from '../actions/actions';
 import './foodDetails.scss';
 
-const FoodDetails = ({ food, addToCart, onClose }) => {
-  const [selectedAddons, setSelectedAddons] = useState([]);
-  const [selectedSpecial, setSelectedSpecial] = useState([]);
-  const [selectedExtra, setSelectedExtra] = useState([]);
+const getOptionItems = (request) => {
+  if (Array.isArray(request)) return request;
+  return request?.items || [];
+};
+
+const getItemKey = (item, index) => item._id || item.id || item.name || index;
+
+const getSelectedKeys = (options, selectedItems = []) => {
+  const selectedMap = new Set(
+    selectedItems.map((item) =>
+      String(item?._id || item?.id || `${item?.name || ''}-${Number(item?.addOnPrice || 0)}`)
+    )
+  );
+
+  return options
+    .map((item, index) => {
+      const identifiers = [
+        item?._id,
+        item?.id,
+        `${item?.name || ''}-${Number(item?.addOnPrice || 0)}`,
+      ].map((value) => String(value || ''));
+
+      return identifiers.some((value) => selectedMap.has(value))
+        ? getItemKey(item, index)
+        : null;
+    })
+    .filter((key) => key !== null);
+};
+
+const FoodDetails = ({ food, addToCart, onClose, editMode = false, onUpdateCart }) => {
+  const addons = food.availableAddons || food.originalAddons || food.addons || [];
+  const specialRequestConfig =
+    food.availableSpecialRequest || food.originalSpecialRequest || food.specialRequest || {};
+  const extraItems = food.availableExtraRequest || food.originalExtraRequest || food.extraRequest || [];
+  const specialItems = getOptionItems(specialRequestConfig);
+  const selectedAddonItems = editMode ? food.addons || [] : [];
+  const selectedSpecialItems = editMode ? getOptionItems(food.specialRequest) : [];
+  const selectedExtraItems = editMode ? food.extraRequest || [] : [];
+
+  const [selectedAddons, setSelectedAddons] = useState(() =>
+    getSelectedKeys(addons, selectedAddonItems)
+  );
+  const [selectedSpecial, setSelectedSpecial] = useState(() =>
+    getSelectedKeys(specialItems, selectedSpecialItems)
+  );
+  const [selectedExtra, setSelectedExtra] = useState(() =>
+    getSelectedKeys(extraItems, selectedExtraItems)
+  );
   const [activeTab, setActiveTab] = useState('addons');
-  const [note, setNote] = useState('');
-
-  const addons = food.addons || [];
-  const specialItems = food.specialRequest?.items || [];
-  const extraItems = food.extraRequest || [];
-
-  const getItemKey = (item, index) => item._id || item.id || index;
+  const [note, setNote] = useState(editMode ? food.note || '' : '');
+  const [quantity, setQuantity] = useState(Math.max(1, Number(food.quantity || 1)));
 
   const toggleSelection = (key, category) => {
     if (category === 'addons') {
@@ -24,7 +63,7 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
     }
 
     if (category === 'special') {
-      if (food.specialRequest?.multiSelect) {
+      if (specialRequestConfig?.multiSelect) {
         setSelectedSpecial((prev) =>
           prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
         );
@@ -54,13 +93,23 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
   };
 
   const finalPrice = Number(food.price || 0) + calculateExtraTotal();
+  const totalPrice = finalPrice * quantity;
   const isOutOfStock = food.inStock === false;
+
+  const updateQuantity = (value) => {
+    const nextQuantity = Math.max(1, Number(value) || 1);
+    setQuantity(nextQuantity);
+  };
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
+
     const cartItem = {
       ...food,
       note: note.trim(),
+      availableAddons: addons,
+      availableSpecialRequest: specialRequestConfig,
+      availableExtraRequest: extraItems,
       addons: addons.filter((item, index) =>
         selectedAddons.includes(getItemKey(item, index))
       ),
@@ -70,10 +119,16 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
       extraRequest: extraItems.filter((item, index) =>
         selectedExtra.includes(getItemKey(item, index))
       ),
+      quantity,
       finalPrice,
     };
 
-    addToCart(cartItem);
+    if (editMode && onUpdateCart) {
+      onUpdateCart(cartItem);
+    } else {
+      addToCart(cartItem);
+    }
+
     onClose();
   };
 
@@ -108,7 +163,7 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
                 Base Price: RM {Number(food.price || 0).toFixed(2)}
               </p>
               <p className="total-price">
-                Total: RM {Number(finalPrice).toFixed(2)}
+                Total: RM {Number(totalPrice).toFixed(2)}
               </p>
             </div>
           </div>
@@ -164,7 +219,7 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
                           <input
                             id={`special-${key}`}
                             type={
-                              food.specialRequest?.multiSelect
+                              specialRequestConfig?.multiSelect
                                 ? 'checkbox'
                                 : 'radio'
                             }
@@ -214,6 +269,35 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
             <p className="no-requests">No additional options available.</p>
           )}
 
+          <div className="quantity-section">
+            <label htmlFor="food-quantity">Quantity</label>
+            <div className="quantity-control">
+              <button
+                type="button"
+                onClick={() => updateQuantity(quantity - 1)}
+                disabled={quantity <= 1}
+                aria-label="Decrease quantity"
+              >
+                -
+              </button>
+              <input
+                id="food-quantity"
+                type="number"
+                min="1"
+                step="1"
+                value={quantity}
+                onChange={(e) => updateQuantity(e.target.value)}
+                onBlur={(e) => updateQuantity(e.target.value)}
+              />
+              <button
+                type="button"
+                onClick={() => updateQuantity(quantity + 1)}
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
+          </div>
           <div className="food-note-section">
             <label>Note for kitchen</label>
             <textarea
@@ -232,7 +316,7 @@ const FoodDetails = ({ food, addToCart, onClose }) => {
               onClick={handleAddToCart}
               disabled={isOutOfStock}
             >
-              {isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
+              {isOutOfStock ? 'Out of Stock' : editMode ? 'Update Cart' : 'Add to Cart'}
             </button>
             <button type="button" className="close-action-btn" onClick={onClose}>
               Close

@@ -3,6 +3,7 @@
 import {
   ADD_TO_CART,
   DELETE_FROM_CART,
+  UPDATE_CART_ITEM,
   SET_CATEGORIES,
   SET_FOODS_BY_CATEGORY,
   PLACE_ORDER_REQUEST,
@@ -14,6 +15,27 @@ import {
   FETCH_FOODS_FAILURE,
 } from '../actions/actions';
 
+const getCartItemQuantity = (item) => Math.max(1, Number(item.quantity || 1));
+
+const getFoodId = (item) => item?._id || item?.foodId || '';
+
+const normalizeRequestList = (items = []) =>
+  items
+    .map((item) => ({
+      id: item?._id || item?.id || item?.name || '',
+      name: item?.name || '',
+      price: Number(item?.addOnPrice || 0),
+    }))
+    .sort((a, b) => `${a.id}-${a.name}-${a.price}`.localeCompare(`${b.id}-${b.name}-${b.price}`));
+
+const getCartItemSignature = (item) =>
+  JSON.stringify({
+    foodId: getFoodId(item),
+    note: (item?.note || '').trim(),
+    addons: normalizeRequestList(item?.addons),
+    specialRequest: normalizeRequestList(item?.specialRequest),
+    extraRequest: normalizeRequestList(item?.extraRequest),
+  });
 const initialState = {
   cart: [],
   categories: [],
@@ -29,12 +51,34 @@ const initialState = {
 
 const rootReducer = (state = initialState, action) => {
   switch (action.type) {
-    case ADD_TO_CART:
+    case ADD_TO_CART: {
+      const incomingItem = action.payload;
+      const incomingSignature = getCartItemSignature(incomingItem);
+      const existingItemIndex = state.cart.findIndex(
+        (item) => getCartItemSignature(item) === incomingSignature
+      );
+
+      if (existingItemIndex === -1) {
+        return {
+          ...state,
+          cart: [...state.cart, incomingItem],
+        };
+      }
+
+      const updatedCart = state.cart.map((item, index) => {
+        if (index !== existingItemIndex) return item;
+
+        return {
+          ...item,
+          quantity: getCartItemQuantity(item) + getCartItemQuantity(incomingItem),
+        };
+      });
+
       return {
         ...state,
-        cart: [...state.cart, action.payload],
+        cart: updatedCart,
       };
-
+    }
     case DELETE_FROM_CART:
       const updatedCart = state.cart.filter((item, index) => index !== action.payload);
       return {
@@ -42,6 +86,13 @@ const rootReducer = (state = initialState, action) => {
         cart: updatedCart,
       };
 
+    case UPDATE_CART_ITEM:
+      return {
+        ...state,
+        cart: state.cart.map((item, index) =>
+          index === action.payload.index ? action.payload.item : item
+        ),
+      };
     case SET_CATEGORIES:
       return {
         ...state,

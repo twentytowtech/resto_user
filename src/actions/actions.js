@@ -2,6 +2,7 @@
 
 export const ADD_TO_CART = 'ADD_TO_CART';
 export const DELETE_FROM_CART = 'DELETE_FROM_CART';
+export const UPDATE_CART_ITEM = 'UPDATE_CART_ITEM';
 export const SET_CATEGORIES = 'SET_CATEGORIES';
 export const SET_FOODS_BY_CATEGORY = 'SET_FOODS_BY_CATEGORY';
 export const PLACE_ORDER_REQUEST = 'PLACE_ORDER_REQUEST';
@@ -32,7 +33,7 @@ const calculateExtras = (arr = []) =>
   arr.reduce((sum, item) => sum + (item.addOnPrice || 0), 0);
 
 // ---------- Cart Actions ----------
-export const addToCart = (item) => {
+const normalizeCartItem = (item) => {
   let merchantId = item.merchantId;
   if (!merchantId && item.merchant) {
     merchantId = item.merchant._id;
@@ -43,15 +44,19 @@ export const addToCart = (item) => {
   }
 
   return {
+    ...item,
+    merchantId,
+    quantity: Math.max(1, Number(item.quantity || 1)),
+    addons: item.addons || [],
+    specialRequest: item.specialRequest || [],
+    extraRequest: item.extraRequest || [],
+  };
+};
+
+export const addToCart = (item) => {
+  return {
     type: ADD_TO_CART,
-    payload: {
-      ...item,
-      merchantId,
-      quantity: 1,
-      addons: item.addons || [],
-      specialRequest: item.specialRequest || [],
-      extraRequest: item.extraRequest || [],
-    },
+    payload: normalizeCartItem(item),
   };
 };
 
@@ -60,6 +65,13 @@ export const deleteFromCart = (index) => ({
   payload: index,
 });
 
+export const updateCartItem = (index, item) => ({
+  type: UPDATE_CART_ITEM,
+  payload: {
+    index,
+    item: normalizeCartItem(item),
+  },
+});
 export const clearCart = () => ({
   type: CLEAR_CART,
 });
