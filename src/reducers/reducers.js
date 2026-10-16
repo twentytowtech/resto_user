@@ -32,6 +32,8 @@ const getCartItemSignature = (item) =>
   JSON.stringify({
     foodId: getFoodId(item),
     note: (item?.note || '').trim(),
+    takeaway: item?.takeaway === true,
+    takeawayCharge: item?.takeaway ? Number(item.takeawayCharge || 0) : 0,
     addons: normalizeRequestList(item?.addons),
     specialRequest: normalizeRequestList(item?.specialRequest),
     extraRequest: normalizeRequestList(item?.extraRequest),

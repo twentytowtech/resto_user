@@ -225,7 +225,8 @@ export const placeOrder = (cartItems, paymentMethod) => {
     calculateExtras(item.extraRequest);
 
   const itemQty = Number(item.quantity || 1);
-  const itemTotal = (Number(item.price || 0) + extras) * itemQty;
+  const takeawayCharge = item.takeaway ? Number(item.takeawayCharge || 0) : 0;
+  const itemTotal = (Number(item.price || 0) + extras + takeawayCharge) * itemQty;
 
   // ✅ fixed commission per quantity
   const commissionRate = commissionRates[categoryName] || 0.10;
@@ -240,6 +241,7 @@ export const placeOrder = (cartItems, paymentMethod) => {
     commissionRate,
     commission: Number(itemCommission.toFixed(2)),
     note: item.note || '',
+    takeaway: item.takeaway === true,
     addons: item.addons || [],
     specialRequest: item.specialRequest || [],
     extraRequest: item.extraRequest || [],

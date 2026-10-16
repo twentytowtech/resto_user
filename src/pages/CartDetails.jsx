@@ -49,7 +49,7 @@ const CartDetails = ({
 
   const calculateItemTotal = (item, index) => {
     const qty = quantities[index] || getCartItemQuantity(item);
-    let itemTotal = item.price * qty;
+    let itemTotal = (Number(item.price) + (item.takeaway ? Number(item.takeawayCharge || 0) : 0)) * qty;
 
     if (item.addons && item.addons.length) {
       item.addons.forEach((addon) => {
@@ -219,6 +219,12 @@ const CartDetails = ({
                         </span>
                       </div>
 
+                      {item.takeaway && (
+                        <div className="price-row request-row">
+                          <span>Takeaway:</span>
+                          <span>+RM {Number(item.takeawayCharge || 0).toFixed(2)} x {qty} = RM {(Number(item.takeawayCharge || 0) * qty).toFixed(2)}</span>
+                        </div>
+                      )}
                       {allRequests.map((req, idx) => {
                         const unitPrice = req.addOnPrice || 0;
                         const subtotal = unitPrice * qty;

@@ -52,6 +52,8 @@ const FoodDetails = ({ food, addToCart, onClose, editMode = false, onUpdateCart 
     getSelectedKeys(extraItems, selectedExtraItems)
   );
   const [activeTab, setActiveTab] = useState('addons');
+  const [takeaway, setTakeaway] = useState(editMode && food.takeawayEnabled === true && food.takeaway === true);
+  const takeawayCharge = food.takeawayEnabled === true ? Number(food.takeawayCharge || 0) : 0;
   const [note, setNote] = useState(editMode ? food.note || '' : '');
   const [quantity, setQuantity] = useState(Math.max(1, Number(food.quantity || 1)));
 
@@ -92,7 +94,7 @@ const FoodDetails = ({ food, addToCart, onClose, editMode = false, onUpdateCart 
     );
   };
 
-  const finalPrice = Number(food.price || 0) + calculateExtraTotal();
+  const finalPrice = Number(food.price || 0) + calculateExtraTotal() + (takeaway ? takeawayCharge : 0);
   const totalPrice = finalPrice * quantity;
   const isOutOfStock = food.inStock === false;
 
@@ -107,6 +109,7 @@ const FoodDetails = ({ food, addToCart, onClose, editMode = false, onUpdateCart 
     const cartItem = {
       ...food,
       note: note.trim(),
+      takeaway,
       availableAddons: addons,
       availableSpecialRequest: specialRequestConfig,
       availableExtraRequest: extraItems,
@@ -298,6 +301,17 @@ const FoodDetails = ({ food, addToCart, onClose, editMode = false, onUpdateCart 
               </button>
             </div>
           </div>
+          {food.takeawayEnabled === true && (
+            <label className={`takeaway-option${takeaway ? ' selected' : ''}`}>
+              <input
+                type="checkbox"
+                checked={takeaway}
+                onChange={(e) => setTakeaway(e.target.checked)}
+              />
+              <span className="takeaway-label">Takeaway<small>Charge per item</small></span>
+              <span className="takeaway-price">+RM {takeawayCharge.toFixed(2)}</span>
+            </label>
+          )}
           <div className="food-note-section">
             <label>Note for kitchen</label>
             <textarea

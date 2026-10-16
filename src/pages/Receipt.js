@@ -116,7 +116,8 @@ const Receipt = ({ orderData, onClose }) => {
             return sum + (addonPrice * (item.quantity || 1));
           }, 0);
           
-          const finalItemTotal = itemTotal + addonsTotal;
+          const takeawayTotal = item.takeaway ? Number(item.takeawayCharge || 0) * (item.quantity || 1) : 0;
+          const finalItemTotal = itemTotal + addonsTotal + takeawayTotal;
 
           return (
             <div key={idx} className="receipt-item">
@@ -144,6 +145,11 @@ const Receipt = ({ orderData, onClose }) => {
                 </div>
               )}
               
+              {item.takeaway && (
+                <div className="receipt-item-addons">
+                  Takeaway (+RM {takeawayTotal.toFixed(2)})
+                </div>
+              )}
               {/* Special notes */}
               {item.note && (
                 <div className="receipt-item-note">
