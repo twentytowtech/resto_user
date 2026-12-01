@@ -186,7 +186,7 @@ export const setFoodsByCategory = (foodsByCategory) => ({
 //   };
 // };
 
-export const placeOrder = (cartItems, paymentMethod) => {
+export const placeOrder = (cartItems, paymentMethod = 'cash') => {
   return async (dispatch) => {
     dispatch({ type: PLACE_ORDER_REQUEST });
 

@@ -18,7 +18,6 @@ const CartDetails = ({
 }) => {
   const [quantities, setQuantities] = useState(() => cartItems.map(getCartItemQuantity));
   const [loading, setLoading] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('cash');
   const componentRef = useRef();
   const statusTimerRef = useRef(null);
   const [orderResult, setOrderResult] = useState(null);
@@ -116,7 +115,7 @@ const CartDetails = ({
         quantity: quantities[index] || getCartItemQuantity(item),
       }));
 
-      const response = await dispatchPlaceOrder(itemsWithQuantities, paymentMethod);
+      const response = await dispatchPlaceOrder(itemsWithQuantities, 'cash');
 
       console.log('Order response:', response);
 
@@ -273,43 +272,6 @@ const CartDetails = ({
         </ul>
 
         <div className="cart-total">Total: RM {calculateTotal()}</div>
-
-        <div className="payment-method-section">
-          <span className="section-label">Payment :</span>
-
-          <label>
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="cash"
-              checked={paymentMethod === 'cash'}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-            />
-            Cash
-          </label>
-
-          <label>
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="e-wallet"
-              checked={paymentMethod === 'e-wallet'}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-            />
-            E-Wallet
-          </label>
-
-          <label>
-            <input
-              type="radio"
-              name="paymentMethod"
-              value="card"
-              checked={paymentMethod === 'card'}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-            />
-            Debit & Credit
-          </label>
-        </div>
 
         <div className="button-group">
           <button onClick={handlePlaceOrder} disabled={loading}>
